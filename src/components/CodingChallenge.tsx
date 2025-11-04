@@ -1,60 +1,50 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { ScoreDisplay } from '@/components/ScoreDisplay';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CheckCircle2, XCircle, Loader2, Play } from 'lucide-react';
-
-interface TestCase {
-    id: number;
-    name: string;
-}
-
-interface TestResult extends TestCase {
-    status: 'passed' | 'failed';
-}
+import type { TestCaseResult, TestCase } from '@/lib/test-runner';
 
 interface CodingChallengeProps {
     starterCode: string;
-    testCases: TestCase[];
+    testCases: (Omit<TestCase, 'id'> & {id: number})[];
 }
-
-const runTests = (code: string, testCases: TestCase[]): Promise<TestResult[]> => {
-    return new Promise(resolve => {
-        setTimeout(() => {
-            const results = testCases.map(tc => {
-                const success = Math.random() > 0.3 && (code.includes('for') || code.includes('while'));
-                return {
-                    ...tc,
-                    status: success ? 'passed' : 'failed',
-                };
-            });
-            resolve(results);
-        }, 1500);
-    });
-};
 
 export function CodingChallenge({ starterCode, testCases }: CodingChallengeProps) {
     const [code, setCode] = useState(starterCode);
     const [isLoading, setIsLoading] = useState(false);
-    const [results, setResults] = useState<TestResult[]>([]);
+    const [results, setResults] = useState<TestCaseResult[]>([]);
     const [score, setScore] = useState(0);
+    const workerRef = useRef<Worker>();
+
+    useEffect(() => {
+        workerRef.current = new Worker(new URL('../lib/test-runner.ts', import.meta.url));
+
+        workerRef.current.onmessage = (event: MessageEvent<TestCaseResult[]>) => {
+            const testResults = event.data;
+            setResults(testResults);
+            
+            const passedTests = testResults.filter(r => r.status === 'passed').length;
+            const newScore = Math.round((passedTests / testCases.length) * 100);
+            setScore(newScore);
+
+            setIsLoading(false);
+        };
+
+        return () => {
+            workerRef.current?.terminate();
+        }
+    }, [testCases.length]);
 
     const handleRunTests = async () => {
         setIsLoading(true);
         setResults([]);
         setScore(0);
-        const testResults = await runTests(code, testCases);
-        setResults(testResults);
-        
-        const passedTests = testResults.filter(r => r.status === 'passed').length;
-        const newScore = Math.round((passedTests / testCases.length) * 100);
-        setScore(newScore);
-
-        setIsLoading(false);
+        workerRef.current?.postMessage({ code, testCases });
     };
     
     return (

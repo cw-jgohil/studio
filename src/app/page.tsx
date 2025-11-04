@@ -22,12 +22,12 @@ const problem = {
     },
   ],
   testCases: [
-    { id: 1, name: "Example 1" },
-    { id: 2, name: "Example 2" },
-    { id: 3, name: "Example 3" },
-    { id: 4, name: "Hidden Test Case 1" },
-    { id: 5, name: "Hidden Test Case 2" },
-    { id: 6, name: "Handles edge cases" },
+    { id: 1, name: "Example 1", input: { nums: [2, 7, 11, 15], target: 9 }, expected: [0, 1] },
+    { id: 2, name: "Example 2", input: { nums: [3, 2, 4], target: 6 }, expected: [1, 2] },
+    { id: 3, name: "Example 3", input: { nums: [3, 3], target: 6 }, expected: [0, 1] },
+    { id: 4, name: "Hidden Test Case 1", input: { nums: [-1, -2, -3, -4, -5], target: -8 }, expected: [2, 4] },
+    { id: 5, name: "Hidden Test Case 2", input: { nums: [0, 4, 3, 0], target: 0 }, expected: [0, 3] },
+    { id: 6, name: "Handles edge cases", input: { nums: [5, 2, 1, 4, 3, 6], target: 10 }, expected: [3, 5] },
   ],
   starterCode: `function twoSum(nums, target) {\n  // Write your code here\n\n};`
 };
